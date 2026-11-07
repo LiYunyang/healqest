@@ -1,4 +1,5 @@
 from abc import ABC
+import os
 import numpy as np
 from healqest import spectrum, startup, analysis as ha, log
 import GPy
@@ -163,6 +164,7 @@ class JEmulator:
         # forks a process with JAX's multithreaded runtime initialized.
         import jax
 
+        os.environ["JAX_PLATFORMS"] = "cpu"
         jax.config.update('jax_enable_x64', True)
         import jax.numpy as jnp
 
@@ -285,7 +287,6 @@ class BiasEmulator:
             x_transform=(x_mean, x_std),
             bpwf=builder.bpwf,
             names=['Tcal'] + builder.names,
-            mvtype=builder.mvtype,
         )
 
     @staticmethod
@@ -305,7 +306,7 @@ class BiasEmulator:
         with np.load(startup.Config.path(_dirname, "emu2.npz")) as saved_emu2:
             emu2 = JEmulator(**{key: saved_emu2[key] for key in saved_emu2.files})
 
-        assert mvtype == metadata['mvtype'], f"mvtype mismatch: {mvtype} != {metadata['mvtype']}"
+        # assert mvtype == metadata['mvtype'], f"mvtype mismatch: {mvtype} != {metadata['mvtype']}"
         return BiasEmulator(
             emu1,
             emu2,

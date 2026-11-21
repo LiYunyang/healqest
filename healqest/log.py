@@ -22,6 +22,18 @@ class MPIFilter(logging.Filter):
         return False
 
 
+class ModuleLevelFilter(logging.Filter):
+    def __init__(self, level_other=logging.WARNING):
+        super().__init__()
+        self.level_other = level_other
+
+    def filter(self, record):
+        if record.name == "__main__" or record.name == "healqest" or record.name.startswith("healqest."):
+            return True
+
+        return record.levelno >= self.level_other
+
+
 class MPIAwareFormatter(logging.Formatter):
     COLORS = {
         logging.DEBUG: "\033[37m",  # white
@@ -78,31 +90,33 @@ def set_verbose(level1, level2=logging.WARNING):
                 logging.getLogger(name).setLevel(level1)
 
 
-def setup_logger(verbose=None, force=True, verbose_other=2):
+def setup_logger(verbose=None, force=True, verbose_other=2, stderr=False):
     """
     Central logging config. Call this early in your script.
 
     Parameters
     ----------
     verbose: int=3
-        verboisity. 0=CRITICAL, 1=ERROR, 2=WARNING, 3=INFO, 4=DEBUG
+        verbosity. 0=CRITICAL, 1=ERROR, 2=WARNING, 3=INFO, 4=DEBUG
     force: bool=True
         If True, removes existing handlers.
     verbose_other: int=2
         set the verbosity of non-healqest packages, e.g., healpy.
+    stderr: bool=False
+        If True, log to stderr instead of stdout.
     """
     fmt = "[{rank}]{asctime}|{name} {message}"
     datefmt = "%H:%M:%S"
 
     formatter = MPIAwareFormatter(fmt, datefmt, style='{')
 
-    handler = logging.StreamHandler(sys.stdout)
+    handler = logging.StreamHandler(sys.stderr if stderr else sys.stdout)
     handler.setFormatter(formatter)
     handler.addFilter(MPIFilter(rank))
-    # Configure root logger
-    if verbose is not None:
-        logging.basicConfig(level=verbose2level(verbose), handlers=[handler], force=force)
-    set_verbose(verbose2level(verbose), verbose2level(verbose_other))
+    handler.addFilter(ModuleLevelFilter(verbose2level(verbose_other)))
+
+    root_level = min(verbose2level(verbose), verbose2level(verbose_other))
+    logging.basicConfig(level=root_level, handlers=[handler], force=force)
 
 
 def get_logger(name: str = None, verbose=None, verbose_other=2) -> logging.Logger:

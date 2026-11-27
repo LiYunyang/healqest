@@ -369,6 +369,8 @@ class Geometry:
             lmax = hp.Alm.getlmax(alms.shape[-1])
 
         kw = self.get_kwargs(lmax=lmax, mmax=mmax, nthreads=nthreads)
+        if alms.shape[-1] != hp.Alm.getsize(kw["lmax"], kw["mmax"]):
+            raise ValueError(f"alm size {alms.shape[-1]} does not match lmax={kw['lmax']}, mmax={kw['mmax']}")
         if pol is False:
             func(map=maps[:, np.newaxis, :], spin=0, alm=alms[:, np.newaxis, :], **kw, **kwargs)
         else:
@@ -457,6 +459,10 @@ class Geometry:
             if lmax is None:
                 lmax = hp.Alm.getlmax(alms.shape[-1])
             kw = self.get_kwargs(lmax=lmax, mmax=mmax, nthreads=nthreads)
+            if alms.shape[-1] != hp.Alm.getsize(kw["lmax"], kw["mmax"]):
+                raise ValueError(
+                    f"alm size {alms.shape[-1]} does not match lmax={kw['lmax']}, mmax={kw['mmax']}"
+                )
             func(map=maps, spin=np.abs(spin), alm=alms, **kw, **kwargs)
             return list(maps)
 

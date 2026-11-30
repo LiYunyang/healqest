@@ -20,6 +20,10 @@ class Blindfold:
         self.secret = {k: rng.normal(0, v) for k, v in kwargs.items()}
 
     @property
+    def is_blinded(self):
+        return self.secret is not None and len(self.secret) > 0
+
+    @property
     def blinded_keys(self):
         return set(self.secret.keys())
 
@@ -38,11 +42,11 @@ class Blindfold:
             A new dictionary with the blindfolding applied.
         """
         unblinded_keys = set(dataset.keys()) - set(self.secret.keys())
-        if unblinded_keys:
-            logger.warning(
-                f"Unblinded keys found in dataset: {unblinded_keys}. They will remain unchanged."
-                f"The blinded keys are: {self.secret.keys()}"
-            )
+        # if unblinded_keys:
+        # logger.warning(
+        #     f"Unblinded keys found in dataset: {unblinded_keys}. They will remain unchanged."
+        #     f"The blinded keys are: {self.secret.keys()}"
+        # )
         return {k: v + self.secret.get(k, 0) for k, v in dataset.items()}
 
     def _apply_chain(self, chain):
@@ -50,12 +54,6 @@ class Blindfold:
 
         names = [p.name for p in blinded.getParamNames().names]
         unblinded_keys = set(names) - self.secret.keys()
-
-        if unblinded_keys:
-            logger.warning(
-                f"Unblinded keys found in chain: {unblinded_keys}. They will remain unchanged."
-                f"The blinded keys are: {self.secret.keys()}"
-            )
 
         for i, name in enumerate(names):
             if name in self.secret:
